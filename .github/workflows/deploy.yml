@@ -38,7 +38,7 @@ jobs:
           BASE_PATH: ${{ vars.BASE_PATH }}
           PUBLIC_CF_BEACON_TOKEN: ${{ vars.CF_BEACON_TOKEN }}
           TZ: Europe/Madrid
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
