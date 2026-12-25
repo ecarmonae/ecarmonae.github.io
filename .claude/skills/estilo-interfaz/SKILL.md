@@ -28,7 +28,7 @@ Lee solo el archivo que vas a cambiar y lo que reutilices de las tablas de abajo
 | Título de página | `<header class="page-header"><h1>…</h1><p>…</p></header>` |
 | Listado | `<ol class="list">` con `PostCard`, o `<li>` con `list__title`, `list__desc` y `<ul class="meta">`; `list--compact` para filas densas |
 | Datos en línea (fecha, partes) | `<ul class="meta"><li>…</li></ul>` |
-| Título de sección / enlace «ver más» | `section__title` / `more` |
+| Enlace «ver más» | `more` |
 | Texto secundario / solo para lectores de pantalla | `muted` / `visually-hidden` |
 | Campo o desplegable | `class="input"` dentro de su `<label>` |
 | Botón con borde | `button` |
