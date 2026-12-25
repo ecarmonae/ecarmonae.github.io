@@ -1,0 +1,13 @@
+---
+/**
+ * Grafo interactivo con Cytoscape.js (cliente, carga diferida). Uso MDX:
+ *   <Network elements={[{ data: { id: 'a', label: 'A' } }, { data: { source: 'a', target: 'b', directed: true } }]}
+ *            layout={{ name: 'cose' }} height={420} caption="..." />
+ */
+import { clientChart } from '../../lib/charts/figure';
+interface Props { elements: unknown[]; layout?: Record<string, unknown>; style?: unknown[]; zoom?: boolean; height?: number; caption?: string; alt?: string }
+const { elements, layout, style, zoom, ...opts } = Astro.props;
+const html = clientChart('cytoscape', { elements, layout, style, zoom }, opts);
+---
+<Fragment set:html={html} />
+<script>import '../../scripts/cytoscape-runtime';</script>

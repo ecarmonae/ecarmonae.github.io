@@ -1,0 +1,22 @@
+---
+import type { GetStaticPaths, Page } from 'astro';
+import ListLayout from '../../../layouts/ListLayout.astro';
+import { getTags, type Post } from '../../../lib/posts';
+import { SITE } from '../../../site.config';
+import { url, tagPath } from '../../../lib/url';
+
+export const getStaticPaths = (async ({ paginate }) => {
+  const tags = await getTags();
+  return tags.flatMap((t) => paginate(t.posts, { params: { tag: t.slug }, props: { label: t.label }, pageSize: SITE.pageSize }));
+}) satisfies GetStaticPaths;
+
+const { page, label } = Astro.props as { page: Page<Post>; label: string };
+---
+<ListLayout
+  page={page}
+  title={`#${label}`}
+  description={`Artículos etiquetados con «${label}» en ${SITE.name}.`}
+  crumbs={[{ name: 'Etiquetas', path: '/etiquetas/' }, { name: label, path: tagPath(Astro.params.tag!) }]}
+>
+  <Fragment slot="intro">{page.total} artículo{page.total === 1 ? '' : 's'}. <a href={url('/etiquetas/')}>Todas las etiquetas</a>.</Fragment>
+</ListLayout>

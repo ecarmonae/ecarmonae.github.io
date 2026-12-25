@@ -1,0 +1,9 @@
+---
+/** Vega-Lite → SVG en build. Uso MDX: <VegaLite spec={{...}} caption="..." alt="..." /> */
+import { figure } from '../../lib/charts/figure';
+import { vegaLiteToSvg } from '../../lib/charts/vega';
+interface Props { spec: Record<string, unknown>; caption?: string; alt?: string }
+const { spec, caption, alt } = Astro.props;
+const html = figure(await vegaLiteToSvg(spec), { caption, alt, kind: 'vega-lite' });
+---
+<Fragment set:html={html} />

@@ -1,0 +1,29 @@
+---
+/** Pie en una sola línea: autoría, licencia (una sola vez en todo el sitio) y enlaces legales. */
+import { SITE, AUTHOR } from '../../site.config';
+import { url } from '../../lib/url';
+const year = new Date().getFullYear();
+---
+<footer class="site-footer">
+  <p class="h-card">
+    © {year} <a class="p-name u-url" rel="author" href={url(AUTHOR.url)}>{AUTHOR.name}</a>.
+    Texto bajo <a rel="license" href={SITE.license.url}>{SITE.license.name}</a>.
+  </p>
+  <ul>
+    <li><a href={url('/rss.xml')}>RSS</a></li>
+    <li><a href={url('/privacidad/')}>Privacidad</a></li>
+    <li><a href={url('/aviso-legal/')}>Aviso legal</a></li>
+  </ul>
+</footer>
+<style>
+  .site-footer {
+    display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); justify-content: space-between;
+    margin-top: var(--space-6); padding-block: var(--space-4); border-top: 1px solid var(--border);
+    color: var(--fg-muted); font-size: var(--step--1);
+  }
+  .site-footer ul { display: flex; gap: var(--space-3); list-style: none; padding: 0; }
+  .site-footer ul { flex-wrap: wrap; }
+  .site-footer li a { display: inline-flex; align-items: center; min-height: var(--tap); }
+  .site-footer a { color: inherit; }
+  .site-footer a:hover { color: var(--fg); }
+</style>

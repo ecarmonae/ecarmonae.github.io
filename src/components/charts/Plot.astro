@@ -1,0 +1,14 @@
+---
+/**
+ * Observable Plot → SVG en build. Uso MDX:
+ *   import * as P from '@observablehq/plot';
+ *   <Plot options={{ marks: [P.lineY(datos, { x: 'fecha', y: 'valor' })] }} caption="..." />
+ */
+import type { PlotOptions } from '@observablehq/plot';
+import { figure } from '../../lib/charts/figure';
+import { plotToSvg } from '../../lib/charts/plot';
+interface Props { options: PlotOptions; caption?: string; alt?: string }
+const { options, caption, alt } = Astro.props;
+const html = figure(plotToSvg(options), { caption, alt, kind: 'plot' });
+---
+<Fragment set:html={html} />

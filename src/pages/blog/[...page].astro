@@ -1,0 +1,20 @@
+---
+import type { GetStaticPaths, Page } from 'astro';
+import ListLayout from '../../layouts/ListLayout.astro';
+import { getIndexablePosts, type Post } from '../../lib/posts';
+import { SITE } from '../../site.config';
+import { url } from '../../lib/url';
+
+export const getStaticPaths = (async ({ paginate }) =>
+  paginate(await getIndexablePosts(), { pageSize: SITE.pageSize })) satisfies GetStaticPaths;
+
+const { page } = Astro.props as { page: Page<Post> };
+---
+<ListLayout
+  page={page}
+  title="Artículos"
+  description={`Todos los artículos de ${SITE.name}, del más reciente al más antiguo.`}
+  crumbs={[{ name: 'Blog', path: '/blog/' }]}
+>
+  <Fragment slot="intro">{page.total} artículos. <a href={url('/archivo/')}>Filtrar por etiqueta, serie o año</a>.</Fragment>
+</ListLayout>

@@ -1,0 +1,66 @@
+---
+/**
+ * Publicación de Instagram que solo se carga si el lector lo pide. Uso MDX:
+ *   <Instagram url="https://www.instagram.com/p/CODIGO/" descripcion="Publicación de @usuario sobre…" height={900} />
+ * Hasta que se pulsa el botón no hay <iframe> ni conexión con Meta. La elección no se guarda.
+ * Si cambia este comportamiento, revisa src/content/paginas/privacidad.md.
+ */
+import { url as interna } from '../../lib/url';
+interface Props {
+  url: string;
+  /** Qué es y de quién: es lo que lee el lector para decidir */
+  descripcion: string;
+  height?: number;
+}
+const { url, descripcion, height = 900 } = Astro.props;
+const [, tipo, codigo] = /^https:\/\/(?:www\.)?instagram\.com\/(p|reel)\/([\w-]+)\/?(?:[?#].*)?$/.exec(url) ?? [];
+if (!codigo) throw new Error(`[Instagram] URL no válida: "${url}". Usa https://www.instagram.com/p/CODIGO/ o /reel/CODIGO/.`);
+if (!descripcion?.trim()) throw new Error(`[Instagram] Falta "descripcion" en ${url}`);
+const enlace = `https://www.instagram.com/${tipo}/${codigo}/`;
+---
+<figure class="instagram" data-src={`${enlace}embed/`} data-titulo={descripcion} data-alto={height}>
+  <div class="instagram__aviso">
+    <p><strong>{descripcion}</strong></p>
+    <p class="muted">
+      Contenido de Instagram, ajeno a este sitio. Si lo cargas, tu navegador se conectará con Meta, que recibirá tu
+      dirección IP y podría usar cookies. <a href={interna('/privacidad/#contenido-incrustado-de-instagram')}>Política de privacidad</a>
+    </p>
+    <button class="button" type="button" data-cargar hidden>Cargar publicación de Instagram</button>
+  </div>
+  <button class="button" type="button" data-quitar hidden>Quitar publicación</button>
+  <figcaption><a href={enlace} rel="noopener">Ver en Instagram</a></figcaption>
+</figure>
+
+<script>
+  for (const fig of document.querySelectorAll<HTMLElement>('.instagram')) {
+    const aviso = fig.querySelector<HTMLElement>('.instagram__aviso')!;
+    const cargar = fig.querySelector<HTMLButtonElement>('[data-cargar]')!;
+    const quitar = fig.querySelector<HTMLButtonElement>('[data-quitar]')!;
+    cargar.hidden = false;
+    cargar.addEventListener('click', () => {
+      const marco = document.createElement('iframe');
+      marco.title = fig.dataset.titulo!;
+      marco.height = fig.dataset.alto!;
+      marco.referrerPolicy = 'strict-origin'; // Meta recibe el dominio, no la página
+      marco.src = fig.dataset.src!;
+      quitar.after(marco);
+      aviso.hidden = true;
+      quitar.hidden = false;
+      quitar.focus();
+    });
+    quitar.addEventListener('click', () => {
+      fig.querySelector('iframe')?.remove();
+      quitar.hidden = true;
+      aviso.hidden = false;
+      cargar.focus();
+    });
+  }
+</script>
+
+<style>
+  .instagram { max-width: 540px; margin-inline: auto; }
+  .instagram__aviso { padding: var(--space-3); border: 1px solid var(--border); background: var(--bg-soft); }
+  .instagram__aviso > * + * { margin-top: var(--space-3); }
+  /* El iframe lo crea el script: no lleva el atributo de ámbito */
+  .instagram :global(iframe) { display: block; width: 100%; margin-top: var(--space-2); border: 0; }
+</style>

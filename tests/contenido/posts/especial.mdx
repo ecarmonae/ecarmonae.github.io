@@ -1,0 +1,14 @@
+---
+slug: especial
+title: "Página especial a todo el ancho"
+description: "Post de prueba con tipo especial y una rejilla de gráficos en varias columnas."
+pubDate: 2026-01-11
+tags: [Teoría de grafos]
+series: { id: grafos, orden: 2 }
+tipo: especial
+---
+
+<div class="grid">
+<Graphviz dot="digraph { a -> b }" caption="Uno" />
+<VegaLite caption="Dos" spec={{ data: { values: [{ x: 'A', y: 3 }] }, mark: 'bar', encoding: { x: { field: 'x', type: 'nominal' }, y: { field: 'y', type: 'quantitative' } } }} />
+</div>

@@ -1,0 +1,67 @@
+---
+/**
+ * Navegación lateral, al estilo de una web de documentación.
+ * Es el ÚNICO sitio con la navegación del blog: secciones arriba y, debajo,
+ * las series con sus partes. Solo se despliega la serie que contiene la
+ * página actual, para no repetir listas largas.
+ */
+import { NAV } from '../../site.config';
+import { getSeries } from '../../lib/posts';
+import { partTitle } from '../../lib/text';
+import { url, postPath, seriePath } from '../../lib/url';
+
+const here = Astro.url.pathname;
+const series = await getSeries();
+const isCurrent = (href: string) => here === url(href);
+const isActive = (href: string) => (href === '/' ? here === url('/') : here.startsWith(url(href)));
+---
+<nav class="sidenav" id="sidenav" aria-label="Principal">
+  <ul class="sidenav__list">
+    {NAV.map((n) => (
+      <li>
+        <a href={url(n.href)} aria-current={isCurrent(n.href) ? 'page' : isActive(n.href) ? 'true' : undefined}>{n.label}</a>
+      </li>
+    ))}
+  </ul>
+
+  {series.length > 0 && (
+    <>
+      <p class="sidenav__group"><a href={url('/series/')}>Series</a></p>
+      <ul class="sidenav__list">
+        {series.map((s) => {
+          const inSerie = isActive(seriePath(s.serie.id)) || s.posts.some((p) => isActive(postPath(p.id)));
+          return (
+            <li>
+              <a href={url(seriePath(s.serie.id))} aria-current={isCurrent(seriePath(s.serie.id)) ? 'page' : undefined}>
+                {s.serie.data.titulo}
+              </a>
+              {inSerie && (
+                <ol class="sidenav__sub">
+                  {s.posts.map((p) => (
+                    <li>
+                      <a href={url(postPath(p.id))} aria-current={isCurrent(postPath(p.id)) ? 'page' : undefined}>{partTitle(p.data.title, s.serie.data.titulo)}</a>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  )}
+</nav>
+
+<style>
+  .sidenav { font-size: var(--step--1); line-height: 1.4; }
+  .sidenav__list, .sidenav__sub { list-style: none; padding: 0; }
+  .sidenav__sub { margin: var(--space-1) 0 var(--space-2) var(--space-3); padding-left: var(--space-3); border-left: 1px solid var(--border); }
+  .sidenav__group { margin: var(--space-4) 0 var(--space-1); font-weight: 600; }
+  .sidenav__group a { color: var(--fg); text-decoration: none; }
+  .sidenav a { display: flex; align-items: center; min-height: var(--tap); padding: 0.35rem var(--space-2); color: var(--fg-muted); text-decoration: none; }
+  .sidenav__sub a { padding-inline: 0; }
+  .sidenav a:hover { color: var(--fg); }
+  .sidenav a[aria-current='true'] { color: var(--fg); }
+  .sidenav a[aria-current='page'] { color: var(--fg); font-weight: 600; background: var(--bg-soft); }
+  .sidenav__sub a[aria-current='page'] { background: none; color: var(--accent); }
+</style>

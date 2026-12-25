@@ -1,0 +1,99 @@
+---
+/**
+ * <head> completo: metadatos básicos, canonical, Open Graph (OpenGraph.astro), feeds, robots, JSON-LD, fuentes, tema y analítica.
+ */
+import '@fontsource-variable/noto-sans/wght.css';
+import '@fontsource-variable/noto-sans/wght-italic.css';
+import '@fontsource-variable/noto-sans-mono/wght.css';
+import '@fontsource-variable/source-sans-3/wght.css';
+import notoLatin from '@fontsource-variable/noto-sans/files/noto-sans-latin-wght-normal.woff2?url';
+import sourceLatin from '@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2?url';
+import '../../styles/global.css';
+import { SITE, AUTHOR, ANALYTICS, THEME_COLOR } from '../../site.config';
+import { url, absUrl } from '../../lib/url';
+import { ICONS, iconUrl } from '../../lib/icons';
+import { jsonForScript } from '../../lib/text';
+import OpenGraph, { type Props as OpenGraphProps } from './OpenGraph.astro';
+import type { Graph } from 'schema-dts';
+
+export interface Props extends Pick<OpenGraphProps, 'title' | 'description' | 'imageAlt' | 'type' | 'article'> {
+  /** Ruta canónica (por defecto la actual) o URL absoluta externa */
+  canonical?: string;
+  /** Imagen Open Graph de 1200×630: URL absoluta o ruta interna sin la ruta base */
+  image?: string;
+  noindex?: boolean;
+  jsonld?: Graph;
+  math?: boolean;
+  /** Rutas de la paginación, sin la ruta base */
+  prev?: string;
+  next?: string;
+}
+
+const { title, description, canonical, image = '/og/default.png', imageAlt, type, article, noindex = false, jsonld, math = false, prev, next } = Astro.props;
+const site = Astro.site;
+const fullTitle = title === SITE.name ? title : `${title} · ${SITE.name}`;
+const canonicalUrl = canonical ? absUrl(canonical, site) : new URL(Astro.url.pathname, site).href;
+const imageUrl = absUrl(image, site);
+const isProd = import.meta.env.PROD;
+const beacon = ANALYTICS.cfBeaconToken;
+---
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{fullTitle}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={canonicalUrl} />
+<meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1'} />
+<meta name="author" content={AUTHOR.name} />
+<meta name="generator" content={Astro.generator} />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content={THEME_COLOR} />
+<!-- Color de acento desde site.config.ts (SITE.accent) -->
+<style is:inline set:html={`:root{--accent:${SITE.accent.light}}[data-theme='dark']{--accent:${SITE.accent.dark}}`}></style>
+<link rel="alternate" hreflang={SITE.lang} href={canonicalUrl} />
+<link rel="alternate" hreflang="x-default" href={canonicalUrl} />
+{prev && <link rel="prev" href={absUrl(prev, site)} />}
+{next && <link rel="next" href={absUrl(next, site)} />}
+
+<!-- Iconos y manifest -->
+<link rel="icon" href={iconUrl(ICONS.ico.file)} sizes={ICONS.ico.sizes} />
+<link rel="icon" href={iconUrl(ICONS.png32.file)} type="image/png" sizes={ICONS.png32.sizes} />
+<link rel="icon" href={iconUrl(ICONS.png192.file)} type="image/png" sizes={ICONS.png192.sizes} />
+<link rel="apple-touch-icon" href={iconUrl(ICONS.apple.file)} sizes={ICONS.apple.sizes} />
+<link rel="manifest" href={iconUrl('/site.webmanifest')} />
+
+<!-- Descubrimiento: feeds, sitemap, autor -->
+<link rel="alternate" type="application/rss+xml" title={`${SITE.name} (RSS)`} href={absUrl('/rss.xml', site)} />
+<link rel="alternate" type="application/feed+json" title={`${SITE.name} (JSON Feed)`} href={absUrl('/feed.json', site)} />
+<link rel="sitemap" href={url('/sitemap-index.xml')} />
+<link rel="license" href={SITE.license.url} />
+<link rel="author" href={url('/humans.txt')} type="text/plain" />
+{AUTHOR.sameAs.map((h) => <link rel="me" href={h} />)}
+
+<OpenGraph title={title} description={description} url={canonicalUrl} image={imageUrl} imageAlt={imageAlt} type={type} article={article} />
+
+<!-- Fuentes precargadas: Noto Sans (texto) y Source Sans 3 (títulos), latin, variables -->
+<link rel="preload" href={notoLatin} as="font" type="font/woff2" crossorigin />
+<link rel="preload" href={sourceLatin} as="font" type="font/woff2" crossorigin />
+
+{math && <link rel="stylesheet" href={url('/vendor/katex/katex.min.css')} />}
+
+{jsonld && <script type="application/ld+json" set:html={jsonForScript(jsonld)} />}
+
+<!-- Tema antes del primer pintado (evita parpadeo) -->
+<script is:inline>
+  (() => {
+    const s = localStorage.getItem('tema');
+    const t = s || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.dataset.theme = t;
+    document.documentElement.classList.add('js');
+  })();
+</script>
+
+{isProd && beacon && (
+  <script
+    is:inline
+    defer
+    src="https://static.cloudflareinsights.com/beacon.min.js"
+    data-cf-beacon={JSON.stringify({ token: beacon })}
+  />
+)}

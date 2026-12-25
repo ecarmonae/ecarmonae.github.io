@@ -1,0 +1,36 @@
+---
+/** Listado paginado de posts (artículos y etiquetas). La línea bajo el título va en el slot `intro`. */
+import type { Page } from 'astro';
+import BaseLayout from './BaseLayout.astro';
+import Pagination from '../components/ui/Pagination.astro';
+import PostCard from '../components/ui/PostCard.astro';
+import type { Post } from '../lib/posts';
+import { breadcrumbNode, collectionNode, graph } from '../lib/schema';
+import { postPath, stripBase } from '../lib/url';
+
+interface Props {
+  page: Page<Post>;
+  title: string;
+  description: string;
+  /** Migas de pan para el JSON-LD, después de «Inicio» */
+  crumbs: { name: string; path: string }[];
+}
+const { page, description, crumbs } = Astro.props;
+const title = Astro.props.title + (page.currentPage > 1 ? ` — página ${page.currentPage}` : '');
+const items = page.data.map((p) => ({ name: p.data.title, path: postPath(p.id) }));
+const jsonld = graph([
+  collectionNode({ name: title, description, path: stripBase(page.url.current), items }, Astro.site),
+  breadcrumbNode([{ name: 'Inicio', path: '/' }, ...crumbs], Astro.site),
+]);
+const [prev, next] = [page.url.prev, page.url.next].map((u) => u && stripBase(u));
+---
+<BaseLayout title={title} description={description} jsonld={jsonld} prev={prev} next={next}>
+  <header class="page-header">
+    <h1>{title}</h1>
+    <p><slot name="intro" /></p>
+  </header>
+  <ol class="list h-feed">
+    {page.data.map((post) => <PostCard post={post} />)}
+  </ol>
+  <Pagination prev={prev} next={next} current={page.currentPage} last={page.lastPage} />
+</BaseLayout>

@@ -1,0 +1,26 @@
+---
+/** Páginas estáticas desde src/content/paginas/*.md (acerca, privacidad, aviso-legal…) */
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { formatDate } from '../lib/dates';
+import { absUrl } from '../lib/url';
+import { graph, breadcrumbNode, personNode } from '../lib/schema';
+
+export async function getStaticPaths() {
+  return (await getCollection('paginas')).map((p) => ({ params: { pagina: p.id }, props: { p } }));
+}
+const { p } = Astro.props as { p: CollectionEntry<'paginas'> };
+const { Content } = await render(p);
+const path = `/${p.id}/`;
+const nodes: any[] = [breadcrumbNode([{ name: 'Inicio', path: '/' }, { name: p.data.title, path }], Astro.site)];
+if (p.id === 'acerca') nodes.push({ '@type': 'ProfilePage', mainEntity: personNode(Astro.site), url: absUrl(path, Astro.site) });
+---
+<BaseLayout title={p.data.title} description={p.data.description} noindex={p.data.noindex} jsonld={graph(nodes)}>
+  <article>
+    <header class="page-header">
+      <h1>{p.data.title}</h1>
+      {p.data.updatedDate && <p class="muted">Última actualización: {formatDate(p.data.updatedDate)}</p>}
+    </header>
+    <div class="prose"><Content /></div>
+  </article>
+</BaseLayout>

@@ -1,0 +1,23 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getTags } from '../../lib/posts';
+import { url, tagPath } from '../../lib/url';
+import { graph, collectionNode } from '../../lib/schema';
+const tags = await getTags();
+const description = 'Todas las etiquetas del blog con el número de artículos de cada una.';
+const jsonld = graph([collectionNode({ name: 'Etiquetas', description, path: '/etiquetas/', items: tags.map((t) => ({ name: t.label, path: tagPath(t.slug) })) }, Astro.site)]);
+---
+<BaseLayout title="Etiquetas" description={description} jsonld={jsonld}>
+  <div>
+    <header class="page-header"><h1>Etiquetas</h1><p>{tags.length} etiquetas.</p></header>
+    <ul class="tag-index">
+      {tags.map((t) => (
+        <li><a href={url(tagPath(t.slug))}>{t.label}</a> <span class="muted">{t.posts.length}</span></li>
+      ))}
+    </ul>
+  </div>
+</BaseLayout>
+<style>
+  .tag-index { columns: 14rem; column-gap: var(--space-5); list-style: none; padding: 0; }
+  .tag-index li { break-inside: avoid; padding-block: 0.2rem; }
+</style>

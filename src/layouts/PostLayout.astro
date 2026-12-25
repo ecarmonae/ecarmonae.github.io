@@ -1,0 +1,127 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import TagList from '../components/ui/TagList.astro';
+import TOC from '../components/ui/TOC.astro';
+import type { MarkdownHeading } from 'astro';
+import { getImage } from 'astro:assets';
+import type { Post, SerieInfo } from '../lib/posts';
+import { isScheduled } from '../lib/posts';
+import { formatDate } from '../lib/dates';
+import { url, absUrl, postPath, seriePath } from '../lib/url';
+import { AUTHOR } from '../site.config';
+import { graph, blogPostingNode, breadcrumbNode, personNode, blogNode } from '../lib/schema';
+
+interface Props {
+  post: Post;
+  headings: MarkdownHeading[];
+  fm: Record<string, any>;
+  serie?: SerieInfo;
+  prev?: Post;
+  next?: Post;
+}
+const { post, headings, fm, serie, prev, next } = Astro.props;
+const d = post.data;
+const path = postPath(post.id);
+const site = Astro.site;
+// La portada se recorta al formato de Open Graph; sin portada se usa la imagen generada.
+const ogImage = d.cover
+  ? new URL((await getImage({ src: d.cover, width: 1200, height: 630, fit: 'cover', format: 'jpg' })).src, site).href
+  : absUrl(`/og/${post.id}.png`, site);
+const wide = d.tipo === 'especial';
+const showToc = d.toc ?? headings.filter((h) => h.depth <= 3).length >= 3;
+// Dentro de una serie, «Anterior/Siguiente» siguen el orden de la serie; fuera, el cronológico.
+const partIdx = serie ? serie.posts.findIndex((p) => p.id === post.id) : -1;
+const before = serie ? serie.posts[partIdx - 1] : prev;
+const after = serie ? serie.posts[partIdx + 1] : next;
+
+const jsonld = graph([
+  blogPostingNode(
+    {
+      title: d.title,
+      description: d.description,
+      path,
+      pubDate: d.pubDate,
+      updatedDate: d.updatedDate,
+      tags: d.tags,
+      image: ogImage,
+      serie: serie && d.series ? { id: serie.serie.id, titulo: serie.serie.data.titulo, orden: d.series.orden } : undefined,
+    },
+    site,
+  ),
+  breadcrumbNode(
+    [
+      { name: 'Inicio', path: '/' },
+      { name: 'Blog', path: '/blog/' },
+      { name: d.title, path },
+    ],
+    site,
+  ),
+  personNode(site),
+  blogNode(site),
+]);
+---
+<BaseLayout
+  title={d.title}
+  description={d.description}
+  canonical={d.canonical ?? path}
+  image={ogImage}
+  imageAlt={d.coverAlt}
+  type="article"
+  article={{ pubDate: d.pubDate, updatedDate: d.updatedDate, tags: d.tags }}
+  noindex={d.noindex || d.draft}
+  jsonld={jsonld}
+  math={fm.usesMath}
+  usesChartjs={fm.usesChartjs}
+  usesCytoscape={fm.usesCytoscape}
+  wide={wide}
+>
+  <article class="post h-entry">
+    <header class="post__header">
+      <h1 class="p-name">{d.title}</h1>
+      <p class="post__lead p-summary">{d.description}</p>
+      <ul class="meta" aria-label="Datos del artículo">
+        <li><time class="dt-published" datetime={d.pubDate.toISOString()}>{formatDate(d.pubDate)}</time></li>
+        {d.updatedDate && <li>Actualizado el&nbsp;<time class="dt-updated" datetime={d.updatedDate.toISOString()}>{formatDate(d.updatedDate)}</time></li>}
+        <li>{fm.minutosLectura} min de lectura</li>
+        {serie && <li>Parte {partIdx + 1} de {serie.posts.length} de&nbsp;<a href={url(seriePath(serie.serie.id))}>{serie.serie.data.titulo}</a></li>}
+        {d.draft && <li><span class="badge">Borrador</span></li>}
+        {isScheduled(post) && <li><span class="badge">Programado</span></li>}
+      </ul>
+      <span class="p-author h-card" hidden><a class="u-url p-name" href={url(AUTHOR.url)} rel="author">{AUTHOR.name}</a></span>
+      <a class="u-url" hidden href={absUrl(path, site)}>Enlace permanente</a>
+    </header>
+
+    <div class="prose e-content" data-pagefind-body>
+      <slot />
+    </div>
+
+    <footer class="post__footer">
+      {/* Un post `noindex` no está en las páginas de etiquetas: puede que ni existan */}
+      {!d.noindex && <TagList tags={d.tags} />}
+      {(before || after) && (
+        <nav class="pager" aria-label={serie ? 'Partes de la serie' : 'Artículos adyacentes'}>
+          {before ? <a href={url(postPath(before.id))} rel="prev"><small>Anterior</small>{before.data.title}</a> : <span />}
+          {after ? <a href={url(postPath(after.id))} rel="next" class="pager__next"><small>Siguiente</small>{after.data.title}</a> : <span />}
+        </nav>
+      )}
+    </footer>
+  </article>
+  {showToc && !wide && <TOC slot="aside" headings={headings} />}
+</BaseLayout>
+
+<style>
+  .post__header { margin-bottom: var(--space-5); }
+  .post__header > * + * { margin-top: var(--space-2); }
+  .post__lead { font-size: var(--step-1); color: var(--fg-muted); line-height: 1.45; }
+  .post__header .meta { margin-top: var(--space-3); }
+  .post__footer { margin-top: var(--space-6); }
+  .pager { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin-top: var(--space-4); }
+  .pager a {
+    display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3);
+    border: 1px solid var(--border); color: var(--fg); font-weight: 600; line-height: 1.35; text-decoration: none;
+  }
+  .pager a:hover { border-color: var(--accent); color: var(--accent); }
+  .pager small { color: var(--fg-muted); font-weight: 400; }
+  .pager__next { text-align: right; }
+  @media (max-width: 480px) { .pager { grid-template-columns: minmax(0, 1fr); } .pager__next { text-align: left; } }
+</style>

@@ -1,0 +1,35 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getSeries, ESTADO_SERIE, type SerieInfo } from '../../lib/posts';
+import { formatDate } from '../../lib/dates';
+import { partTitle } from '../../lib/text';
+import { url, postPath, seriePath, absUrl } from '../../lib/url';
+import { graph, collectionNode, breadcrumbNode } from '../../lib/schema';
+
+export async function getStaticPaths() {
+  return (await getSeries()).map((info) => ({ params: { id: info.serie.id }, props: { info } }));
+}
+const { info } = Astro.props as { info: SerieInfo };
+const { titulo, descripcion, estado } = info.serie.data;
+const path = seriePath(info.serie.id);
+const cp = collectionNode({ name: titulo, description: descripcion, path, items: info.posts.map((p) => ({ name: p.data.title, path: postPath(p.id) })) }, Astro.site);
+const jsonld = graph([
+  { ...cp, about: { '@type': 'CreativeWorkSeries', '@id': absUrl(path, Astro.site) + '#serie', name: titulo, description: descripcion } } as any,
+  breadcrumbNode([{ name: 'Inicio', path: '/' }, { name: 'Series', path: '/series/' }, { name: titulo, path }], Astro.site),
+]);
+---
+<BaseLayout title={`Serie: ${titulo}`} description={descripcion} jsonld={jsonld}>
+  <header class="page-header">
+    <h1>{titulo}</h1>
+    <p>{descripcion} {info.posts.length} partes, serie {ESTADO_SERIE[estado]}.</p>
+  </header>
+  <ol class="list">
+    {info.posts.map((p, i) => (
+      <li>
+        <h2 class="list__title"><a href={url(postPath(p.id))}>{i + 1}. {partTitle(p.data.title, titulo)}</a></h2>
+        <p class="list__desc">{p.data.description}</p>
+        <ul class="meta"><li><time datetime={p.data.pubDate.toISOString()}>{formatDate(p.data.pubDate)}</time></li></ul>
+      </li>
+    ))}
+  </ol>
+</BaseLayout>

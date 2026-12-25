@@ -1,0 +1,9 @@
+---
+/** Graphviz (DOT) → SVG en build. Uso MDX: <Graphviz dot={`digraph { a -> b }`} engine="dot" caption="..." /> */
+import { figure } from '../../lib/charts/figure';
+import { dotToSvg, type Engine } from '../../lib/charts/graphviz';
+interface Props { dot: string; engine?: Engine; caption?: string; alt?: string }
+const { dot, engine, caption, alt } = Astro.props;
+const html = figure(await dotToSvg(dot, engine), { caption, alt, kind: 'graphviz' });
+---
+<Fragment set:html={html} />

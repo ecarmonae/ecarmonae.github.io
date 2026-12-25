@@ -1,0 +1,35 @@
+# Comprobaciones de cada Pull Request: tipos, build, prueba de la plantilla y enlaces rotos.
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Comprobar tipos y contenido
+        run: npm run check
+      - name: Build
+        run: npm run build
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          BASE_PATH: ${{ vars.BASE_PATH }}
+      - name: Prueba de la plantilla (todas las funciones y diseño responsive)
+        run: npm test
+      - name: Enlaces rotos (internos)
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: --offline --no-progress --root-dir "${{ github.workspace }}/dist" --exclude-path dist/pagefind 'dist/**/*.html'
+          fail: true

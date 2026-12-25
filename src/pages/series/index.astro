@@ -1,0 +1,21 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getSeries, ESTADO_SERIE } from '../../lib/posts';
+import { url, seriePath } from '../../lib/url';
+import { graph, collectionNode } from '../../lib/schema';
+const series = await getSeries();
+const description = 'Series de artículos que se leen en orden.';
+const jsonld = graph([collectionNode({ name: 'Series', description, path: '/series/', items: series.map((s) => ({ name: s.serie.data.titulo, path: seriePath(s.serie.id) })) }, Astro.site)]);
+---
+<BaseLayout title="Series" description={description} jsonld={jsonld}>
+  <header class="page-header"><h1>Series</h1><p>{description}</p></header>
+  <ol class="list">
+    {series.map((s) => (
+      <li>
+        <h2 class="list__title"><a href={url(seriePath(s.serie.id))}>{s.serie.data.titulo}</a></h2>
+        <p class="list__desc">{s.serie.data.descripcion}</p>
+        <ul class="meta"><li>{s.posts.length} partes</li><li>{ESTADO_SERIE[s.serie.data.estado]}</li></ul>
+      </li>
+    ))}
+  </ol>
+</BaseLayout>

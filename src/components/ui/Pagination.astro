@@ -1,0 +1,16 @@
+---
+import { url } from '../../lib/url';
+interface Props { prev?: string; next?: string; current: number; last: number }
+const { prev, next, current, last } = Astro.props;
+---
+{last > 1 && (
+  <nav class="pagination" aria-label="Paginación">
+    {prev ? <a href={url(prev)} rel="prev">Más recientes</a> : <span />}
+    <span class="muted">Página {current} de {last}</span>
+    {next ? <a href={url(next)} rel="next">Anteriores</a> : <span />}
+  </nav>
+)}
+<style>
+  .pagination { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); margin-top: var(--space-5); font-size: var(--step--1); }
+  .pagination a { display: inline-flex; align-items: center; min-height: var(--tap); }
+</style>

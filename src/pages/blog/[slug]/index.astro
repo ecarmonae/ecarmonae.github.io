@@ -1,0 +1,32 @@
+---
+import { render } from 'astro:content';
+import PostLayout from '../../../layouts/PostLayout.astro';
+import { getIndexablePosts, getPublishedPosts, getSerieForPost, type Post } from '../../../lib/posts';
+
+export async function getStaticPaths() {
+  // «Anterior/Siguiente» solo recorre los posts enlazables; uno `noindex` no tiene vecinos
+  const listed = await getIndexablePosts();
+  return (await getPublishedPosts()).map((post) => {
+    const i = listed.findIndex((p) => p.id === post.id);
+    return { params: { slug: post.id }, props: { post, ...(i >= 0 && { next: listed[i - 1], prev: listed[i + 1] }) } };
+  });
+}
+
+interface Props { post: Post; prev?: Post; next?: Post }
+const { post, prev, next } = Astro.props;
+const { Content, headings, remarkPluginFrontmatter } = await render(post);
+const serie = await getSerieForPost(post);
+
+// Componentes disponibles en MDX sin importar
+import VegaLite from '../../../components/charts/VegaLite.astro';
+import Plot from '../../../components/charts/Plot.astro';
+import Graphviz from '../../../components/charts/Graphviz.astro';
+import ChartJS from '../../../components/charts/ChartJS.astro';
+import Network from '../../../components/charts/Network.astro';
+import DataTable from '../../../components/charts/DataTable.astro';
+import Instagram from '../../../components/ui/Instagram.astro';
+const components = { VegaLite, Plot, Graphviz, ChartJS, Network, DataTable, Instagram };
+---
+<PostLayout post={post} headings={headings} fm={remarkPluginFrontmatter} serie={serie} prev={prev} next={next}>
+  <Content components={components} />
+</PostLayout>

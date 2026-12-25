@@ -1,0 +1,39 @@
+---
+/** Índice «En esta página» para la columna derecha (solo pantallas anchas). */
+import type { MarkdownHeading } from 'astro';
+interface Props { headings: MarkdownHeading[] }
+const items = Astro.props.headings.filter((h) => h.depth >= 2 && h.depth <= 3 && h.slug !== 'footnote-label');
+---
+{items.length > 0 && (
+  <nav class="toc" aria-label="En esta página">
+    <p class="toc__title">En esta página</p>
+    <ol>
+      {items.map((h) => <li class={`d${h.depth}`}><a href={`#${h.slug}`}>{h.text}</a></li>)}
+    </ol>
+  </nav>
+)}
+<script>
+  // Marca la sección visible (scroll-spy ligero)
+  const links = new Map([...document.querySelectorAll<HTMLAnchorElement>('.toc a')].map((a) => [decodeURIComponent(a.hash.slice(1)), a]));
+  if (links.size) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) {
+          links.forEach((a) => a.removeAttribute('aria-current'));
+          links.get(e.target.id)?.setAttribute('aria-current', 'location');
+        }
+      },
+      { rootMargin: '0px 0px -75% 0px' },
+    );
+    links.forEach((_, id) => { const el = document.getElementById(id); if (el) io.observe(el); });
+  }
+</script>
+<style>
+  .toc { font-size: var(--step--1); line-height: 1.4; }
+  .toc__title { font-weight: 600; margin-bottom: var(--space-2); }
+  .toc ol { list-style: none; padding: 0; border-left: 1px solid var(--border); }
+  .toc a { display: block; padding: 0.25rem 0 0.25rem var(--space-3); margin-left: -1px; border-left: 1px solid transparent; color: var(--fg-muted); text-decoration: none; }
+  .toc li.d3 a { padding-left: calc(var(--space-3) * 2); }
+  .toc a:hover { color: var(--fg); }
+  .toc a[aria-current='location'] { color: var(--accent); border-left-color: var(--accent); }
+</style>

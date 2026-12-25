@@ -1,0 +1,18 @@
+---
+/** Etiquetas como enlaces de texto separados por comas (al pie de cada artículo). */
+import { tagSlug } from '../../lib/posts';
+import { url, tagPath } from '../../lib/url';
+interface Props { tags: string[] }
+const { tags } = Astro.props;
+---
+{tags.length > 0 && (
+  <p class="tag-line">
+    Etiquetas:{' '}
+    {tags.map((t, i) => (
+      <>{i > 0 && ', '}<a class="p-category" href={url(tagPath(tagSlug(t)))} rel="tag">{t}</a></>
+    ))}
+  </p>
+)}
+<style>
+  .tag-line { font-size: var(--step--1); color: var(--fg-muted); }
+</style>

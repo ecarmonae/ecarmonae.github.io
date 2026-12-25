@@ -1,0 +1,17 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { url } from '../lib/url';
+---
+<BaseLayout title="Página no encontrada" description="La página que buscas no existe o ha cambiado de dirección." noindex>
+  <div>
+    <header class="page-header">
+      <h1>Página no encontrada</h1>
+      <p>Puede que el artículo haya cambiado de dirección. Prueba con:</p>
+    </header>
+    <ul>
+      <li><a href={url('/buscar/')}>Buscar</a></li>
+      <li><a href={url('/archivo/')}>El archivo completo</a></li>
+      <li><a href={url('/')}>La portada</a></li>
+    </ul>
+  </div>
+</BaseLayout>

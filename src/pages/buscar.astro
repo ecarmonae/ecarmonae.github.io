@@ -1,0 +1,57 @@
+---
+/**
+ * Búsqueda de texto completo con Pagefind (índice estático generado tras el build
+ * por la integración astro-pagefind). Solo indexa el cuerpo de los posts
+ * (atributo data-pagefind-body). En `npm run dev` usa el índice del último build.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { url } from '../lib/url';
+const bundle = url('/pagefind/');
+---
+<BaseLayout title="Buscar" description="Búsqueda de texto completo en todos los artículos del blog." noindex>
+  <div>
+    <header class="page-header"><h1>Buscar</h1><p>en el texto completo de los artículos.</p></header>
+    <link rel="stylesheet" href={`${bundle}pagefind-ui.css`} />
+    <div id="buscador" class="pagefind" data-bundle={bundle}></div>
+    <noscript><p>La búsqueda necesita JavaScript. Usa el <a href={url('/archivo/')}>archivo</a>.</p></noscript>
+  </div>
+</BaseLayout>
+
+<script>
+  const el = document.getElementById('buscador')!;
+  const bundle = el.dataset.bundle!;
+  const s = document.createElement('script');
+  s.src = `${bundle}pagefind-ui.js`;
+  s.onload = () => {
+    // @ts-expect-error global inyectado por pagefind-ui.js
+    const ui = new PagefindUI({
+      element: '#buscador',
+      bundlePath: bundle,
+      showImages: false,
+      resetStyles: false,
+      showSubResults: true,
+      autofocus: true,
+      translations: { placeholder: 'Buscar en el blog…' },
+    });
+    // Soporta /buscar/?q=término (SearchAction de schema.org)
+    const q = new URLSearchParams(location.search).get('q');
+    if (q) ui.triggerSearch(q);
+  };
+  s.onerror = () => {
+    el.innerHTML = '<p class="muted">Error.</p>';
+  };
+  document.head.append(s);
+</script>
+
+<style is:global>
+  .pagefind {
+    --pagefind-ui-font: var(--font-sans);
+    --pagefind-ui-primary: var(--accent);
+    --pagefind-ui-text: var(--fg);
+    --pagefind-ui-background: var(--bg);
+    --pagefind-ui-border: var(--border);
+    --pagefind-ui-tag: var(--bg-soft);
+    --pagefind-ui-border-radius: 6px;
+    --pagefind-ui-scale: 0.9;
+  }
+</style>

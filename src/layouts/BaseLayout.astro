@@ -1,0 +1,41 @@
+---
+/**
+ * Armazón de todas las páginas, al estilo de una web de documentación:
+ *   cabecera fija · navegación lateral · contenido · índice a la derecha (opcional).
+ * El índice se pasa en el slot `aside` (lo usa PostLayout). Las páginas
+ * `wide` (posts `tipo: especial`) ocupan también la columna del índice.
+ */
+import Head from '../components/seo/Head.astro';
+import Header from '../components/ui/Header.astro';
+import Footer from '../components/ui/Footer.astro';
+import Sidebar from '../components/ui/Sidebar.astro';
+import { SITE } from '../site.config';
+import type { Props as HeadProps } from '../components/seo/Head.astro';
+
+export type Props = HeadProps & { wide?: boolean; usesChartjs?: boolean; usesCytoscape?: boolean };
+const { wide = false, usesChartjs = false, usesCytoscape = false, ...head } = Astro.props;
+const hasAside = Astro.slots.has('aside');
+---
+<!doctype html>
+<html lang={SITE.lang} dir="ltr">
+  <head>
+    <Head {...head} />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <Header />
+    <div class="shell">
+      <div class="shell__nav"><Sidebar /></div>
+      <div class="shell__main">
+        <main id="contenido" tabindex="-1" class:list={['doc', { 'doc--aside': hasAside, 'doc--wide': wide }]}>
+          <div class="doc__body"><slot /></div>
+          {hasAside && <aside class="doc__aside"><slot name="aside" /></aside>}
+        </main>
+        <Footer />
+      </div>
+    </div>
+    {usesChartjs && <script>import '../scripts/chartjs-runtime';</script>}
+    {usesCytoscape && <script>import '../scripts/cytoscape-runtime';</script>}
+  </body>
+</html>

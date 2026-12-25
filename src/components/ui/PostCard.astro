@@ -1,0 +1,19 @@
+---
+/** Una entrada en un listado `.list`: título, descripción y una línea de datos. Sin etiquetas. */
+import type { Post } from '../../lib/posts';
+import { isScheduled } from '../../lib/posts';
+import { formatDate } from '../../lib/dates';
+import { url, postPath } from '../../lib/url';
+interface Props { post: Post; headingLevel?: 'h2' | 'h3' }
+const { post, headingLevel: H = 'h2' } = Astro.props;
+const { title, description, pubDate, draft } = post.data;
+---
+<li class="h-entry">
+  <H class="list__title p-name"><a class="u-url" href={url(postPath(post.id))}>{title}</a></H>
+  <p class="list__desc p-summary">{description}</p>
+  <ul class="meta">
+    <li><time class="dt-published" datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time></li>
+    {draft && <li><span class="badge">Borrador</span></li>}
+    {isScheduled(post) && <li><span class="badge">Programado</span></li>}
+  </ul>
+</li>

@@ -1,0 +1,92 @@
+---
+/**
+ * Archivo con filtros en cliente (etiqueta, serie, año, tipo, texto).
+ * Sin JS se muestra la lista completa agrupada por año. El estado del filtro
+ * se refleja en la URL (?tag=...&serie=...&anio=...&q=...) para poder compartirlo.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getIndexablePosts, getTags, getSeries, tagSlug } from '../lib/posts';
+import { formatDateShort, yearOf } from '../lib/dates';
+import { normalizar } from '../lib/text';
+import { url, postPath } from '../lib/url';
+import { graph, collectionNode } from '../lib/schema';
+
+const posts = await getIndexablePosts();
+const tags = await getTags();
+const series = await getSeries();
+const years = [...new Set(posts.map((p) => yearOf(p.data.pubDate)))].sort((a, b) => b - a);
+const description = 'Archivo completo del blog con filtros por etiqueta, serie, año y texto.';
+const jsonld = graph([collectionNode({ name: 'Archivo', description, path: '/archivo/', items: posts.map((p) => ({ name: p.data.title, path: postPath(p.id) })) }, Astro.site)]);
+---
+<BaseLayout title="Archivo" description={description} jsonld={jsonld}>
+  <div>
+    <header class="page-header"><h1>Archivo</h1><p>{posts.length} artículos.</p></header>
+
+    <form class="filters" role="search" aria-label="Filtrar artículos" data-filters hidden>
+      <div class="filters__row">
+        <label>Texto <input class="input" type="search" name="q" placeholder="Título o descripción" /></label>
+        <label>Serie
+          <select class="input" name="serie">
+            <option value="">Todas</option>
+            {series.map((s) => <option value={s.serie.id}>{s.serie.data.titulo}</option>)}
+          </select>
+        </label>
+        <label>Año
+          <select class="input" name="anio">
+            <option value="">Todos</option>
+            {years.map((y) => <option value={y}>{y}</option>)}
+          </select>
+        </label>
+        <label>Tipo
+          <select class="input" name="tipo">
+            <option value="">Todos</option>
+            <option value="post">Artículo</option>
+            <option value="especial">Especial</option>
+          </select>
+        </label>
+      </div>
+      <fieldset class="filters__tags">
+        <legend>Etiquetas <span class="muted">(se combinan: deben cumplirse todas)</span></legend>
+        {tags.map((t) => <button type="button" class="tag" data-tag={t.slug} aria-pressed="false">#{t.label}</button>)}
+      </fieldset>
+      <p class="filters__status muted" aria-live="polite"><span><span data-count>{posts.length}</span> resultados</span> <button type="reset" class="linklike">Limpiar filtros</button></p>
+    </form>
+
+    <ol class="list list--compact archive" reversed>
+      {posts.map((p) => (
+        <li
+          data-tags={p.data.tags.map(tagSlug).join(' ')}
+          data-serie={p.data.series?.id.id ?? ''}
+          data-anio={yearOf(p.data.pubDate)}
+          data-tipo={p.data.tipo}
+          data-text={normalizar(`${p.data.title} ${p.data.description}`)}
+        >
+          <time datetime={p.data.pubDate.toISOString()} class="muted">{formatDateShort(p.data.pubDate)}</time>
+          <a href={url(postPath(p.id))}>{p.data.title}</a>
+        </li>
+      ))}
+    </ol>
+    <p class="archive__empty muted" hidden data-empty>No hay artículos que cumplan los filtros.</p>
+  </div>
+</BaseLayout>
+
+<script>
+  import '../scripts/archivo';
+</script>
+
+<style>
+  .filters { padding-bottom: var(--space-4); margin-bottom: var(--space-4); border-bottom: 1px solid var(--border); }
+  .filters__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--space-3); }
+  .filters label { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--step--1); font-weight: 600; }
+  .filters__tags { min-width: 0; border: 0; padding: 0; margin-top: var(--space-3); display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .filters__tags legend { font-size: var(--step--1); font-weight: 600; margin-bottom: var(--space-2); }
+  .filters__tags .tag { min-height: var(--tap); cursor: pointer; }
+  .filters__status { margin-top: var(--space-3); display: flex; gap: var(--space-3); align-items: baseline; }
+  .linklike { background: none; border: 0; color: var(--accent); cursor: pointer; min-height: var(--tap); padding: 0; text-decoration: underline; }
+  .archive li { display: grid; grid-template-columns: 1fr; gap: 0; }
+  .archive li + li { border-top: 0; }
+  .archive time { font-size: var(--step--1); font-variant-numeric: tabular-nums; padding-top: 0.15em; }
+  .archive a { font-weight: 500; color: var(--fg); text-decoration: none; }
+  .archive a:hover { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; }
+  @media (min-width: 768px) { .archive li { grid-template-columns: 7rem 1fr; gap: var(--space-4); } }
+</style>

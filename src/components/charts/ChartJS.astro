@@ -1,0 +1,13 @@
+---
+/**
+ * Chart.js interactivo (cliente, carga diferida). Uso MDX:
+ *   <ChartJS config={{ type: 'bar', data: {...}, options: {...} }} height={320} caption="..." />
+ * La config debe ser JSON serializable (sin funciones).
+ */
+import { clientChart } from '../../lib/charts/figure';
+interface Props { config: Record<string, unknown>; height?: number; caption?: string; alt?: string }
+const { config, ...opts } = Astro.props;
+const html = clientChart('chartjs', config, opts);
+---
+<Fragment set:html={html} />
+<script>import '../../scripts/chartjs-runtime';</script>
